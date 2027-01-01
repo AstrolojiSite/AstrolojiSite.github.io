@@ -3,37 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Doğum haritası</title>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<title>Stellium · Doğum haritası</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@300;600&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#eef0f6;--ink:#1c2147;--line:#8a6d2f;--panel:#fff;--hard:#b23a48;--soft:#2f6c9e}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#141833;--ink:#e8e6f4;--line:#c9a95c;--panel:#1d2245;--hard:#ff7b87;--soft:#7cc0f0}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px "Alegreya Sans",sans-serif}
-main{max-width:1000px;margin:auto;padding:20px;display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-h1{font:700 2rem Alegreya,serif;margin:0 0 12px}
-label{display:block;margin:8px 0}
-input,select,button{font:inherit;width:100%;box-sizing:border-box;padding:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:4px}
-button{background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer}
-svg{width:100%;height:auto}
-table{width:100%;border-collapse:collapse}td{padding:4px;border-bottom:1px solid var(--line)}
-#msg{min-height:1.4em}
+:root{color-scheme:light;--ink:#0c2a66;--line:#3f6fc4;--panel:#fff;--hard:#c8323f;--soft:#1677d2}
+body{margin:0;font:16px "Alegreya Sans",sans-serif;color:var(--ink);background:linear-gradient(#b9d4f7,#eef6ff 45%,#fff) fixed}
+header{background:linear-gradient(#2f62c9,#14388c 60%,#0d2768);border-bottom:4px solid #9ec5ff;color:#fff;box-shadow:0 3px 10px #0c2a6655}
+.bar{max-width:1076px;margin:auto;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.logo{font:300 2rem "Exo 2",sans-serif;letter-spacing:.4em}
+.logo small{display:block;font-size:.7rem;letter-spacing:.6em;color:#bcd6ff}
+nav{display:flex;gap:22px;font-weight:700}nav span{opacity:.55}
+main{max-width:1076px;margin:24px auto;padding:0 12px}
+.card{background:var(--panel);border:1px solid #9bbcee;border-radius:10px;box-shadow:0 6px 18px #2f62c926;overflow:hidden;margin-bottom:20px}
+h1,h2{margin:0;padding:10px 16px;color:#fff;background:linear-gradient(#4a82e0,#1c479f);font:600 1.05rem "Exo 2",sans-serif;letter-spacing:.12em}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px;align-items:end}
+label{display:block;font-weight:700;font-size:.9rem}
+input,select,button{font:inherit;width:100%;box-sizing:border-box;height:40px;padding:6px 8px;margin-top:4px;border:1px solid #9bbcee;border-radius:6px;background:linear-gradient(#fff,#f1f7ff);color:var(--ink)}
+button{border-color:#0d2768;background:linear-gradient(#55b7ff,#1766cc);color:#fff;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+#msg{margin:0;padding:0 16px 12px;min-height:1.4em}
+.result{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.result{grid-template-columns:1fr}}
+svg{display:block;width:100%;height:auto;padding:8px;box-sizing:border-box}
+table{width:100%;border-collapse:collapse}td{padding:7px 10px;border-bottom:1px solid #d8e6fb}tr:nth-child(even){background:#f3f8ff}
 </style>
 </head>
 <body>
+<header><div class="bar"><div class="logo">STELLIUM<small>ASTROLOJİ</small></div><nav><b>Doğum haritası</b><span>Forum (yakında)</span><span>Ünlüler (yakında)</span></nav></div></header>
 <main>
-<section>
-<h1>Doğum haritası</h1>
-<label>Doğum tarihi<input type="date" id="d" min="1900-01-01" max="2100-12-31"></label>
+<section class="card"><h1>Doğum bilgileri</h1><div class="fields"><label>Doğum tarihi<input type="date" id="d" min="1900-01-01" max="2100-12-31"></label>
 <label>Doğum saati<input type="time" id="t"></label>
 <label>Şehir<select id="city"></select></label>
 <label>Enlem (kuzey +)<input type="number" id="lat" step="0.01"></label>
 <label>Boylam (doğu +)<input type="number" id="lon" step="0.01"></label>
 <label>Saat dilimi<input id="tz" value="Europe/Istanbul"></label>
 <button id="go">Haritayı çiz</button>
-<p id="msg" role="status"></p>
-<table id="tbl"></table>
-</section>
-<section><svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="Harita çarkı"></svg></section>
+</div><p id="msg" role="status"></p></section>
+<div class="result">
+<section class="card"><h2>Harita</h2><svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="Harita çarkı"></svg></section>
+<section class="card"><h2>Konumlar</h2><table id="tbl"></table></section>
+</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script>
