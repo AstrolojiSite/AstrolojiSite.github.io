@@ -44,6 +44,7 @@ const SUPABASE_KEY = 'sb_publishable_vBZrdZHMtnglq4ZwF6WiGw_6uDQDvNo';
   }
 
   db.auth.onAuthStateChange((_, session) => {
+    el('acct').textContent = session ? 'Hesabım' : 'Giriş yap';
     el('guest').hidden = !!session;
     el('member').hidden = !session;
     if (session) {

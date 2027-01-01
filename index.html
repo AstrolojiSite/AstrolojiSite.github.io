@@ -26,10 +26,17 @@ button:hover{filter:brightness(1.1)}
 @media(max-width:760px){.result{grid-template-columns:1fr}}
 svg{display:block;width:100%;height:auto;padding:8px;box-sizing:border-box}
 table{width:100%;border-collapse:collapse}td{padding:7px 10px;border-bottom:1px solid #d8e6fb}tr:nth-child(even){background:#f3f8ff}
+.bar{position:relative}#acct{width:auto;margin:0;padding:6px 18px}
+#panel{position:absolute;right:12px;top:calc(100% - 6px);width:min(340px,calc(100% - 24px));z-index:20;color:var(--ink);margin:0;max-height:75vh;overflow:auto}
+#panel .fields{grid-template-columns:1fr}#panel[hidden]{display:none}
 </style>
 </head>
 <body>
-<header><div class="bar"><div class="logo">STELLIUM<small>ASTROLOJİ</small></div><nav><b>Doğum haritası</b><span>Forum (yakında)</span><span>Ünlüler (yakında)</span></nav></div></header>
+<header><div class="bar"><div class="logo">STELLIUM<small>ASTROLOJİ</small></div><nav><b>Doğum haritası</b><span>Forum (yakında)</span><span>Ünlüler (yakında)</span></nav><button id="acct" aria-expanded="false" aria-controls="panel">Giriş yap</button><section class="card" id="panel" hidden><h2>Hesabım</h2>
+<div class="fields" id="guest"><label>E-posta<input type="email" id="email"></label><label>Şifre<input type="password" id="pass" minlength="6"></label><button id="login">Giriş yap</button><button id="signup">Kayıt ol</button></div>
+<div id="member" hidden><div class="fields"><label>Harita adı<input id="cname" placeholder="Benim haritam"></label><button id="save">Haritayı kaydet</button><button id="logout">Çıkış yap</button></div><table id="saved"></table></div>
+<p id="hmsg" role="status" style="margin:0;padding:8px 16px 12px"></p></section>
+</div></header>
 <main>
 <section class="card"><h1>Doğum bilgileri</h1><div class="fields"><label>Doğum tarihi<input type="date" id="d" min="1900-01-01" max="2100-12-31"></label>
 <label>Doğum saati<input type="time" id="t"></label>
@@ -43,10 +50,6 @@ table{width:100%;border-collapse:collapse}td{padding:7px 10px;border-bottom:1px 
 <section class="card"><h2>Harita</h2><svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="Harita çarkı"></svg></section>
 <section class="card"><h2>Konumlar</h2><table id="tbl"></table></section>
 </div>
-<section class="card"><h2>Hesabım</h2>
-<div class="fields" id="guest"><label>E-posta<input type="email" id="email"></label><label>Şifre<input type="password" id="pass" minlength="6"></label><button id="login">Giriş yap</button><button id="signup">Kayıt ol</button></div>
-<div id="member" hidden><div class="fields"><label>Harita adı<input id="cname" placeholder="Benim haritam"></label><button id="save">Haritayı kaydet</button><button id="logout">Çıkış yap</button></div><table id="saved"></table></div>
-<p id="hmsg" role="status" style="margin:0;padding:8px 16px 12px"></p></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script>
@@ -122,5 +125,11 @@ $('go').onclick=()=>{
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="hesap.js"></script>
+<script>
+{const a=document.getElementById('acct'),p=document.getElementById('panel');
+const show=v=>{p.hidden=!v;a.setAttribute('aria-expanded',v)};
+a.onclick=()=>show(p.hidden);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});}
+</script>
 </body>
 </html>
