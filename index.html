@@ -351,5 +351,73 @@ if(go==='yonetim')s.hidden=false;
 if(s.hidden){alert('Bu bölümde henüz içerik yok.');return}
 s.scrollIntoView({behavior:'smooth'})};}
 </script>
+<style>
+.top{background:#fff;color:var(--ink)}.top>div,.bar{max-width:1076px;margin:auto}
+.top>div{display:flex;justify-content:space-between;align-items:center;padding:4px 12px;font-weight:700}
+.top #acct{background:none;border:0;color:var(--ink);height:32px}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;padding:10px 12px}
+.bar .left,.bar .right{display:flex;align-items:center;gap:16px}.bar .right{justify-content:flex-end}
+.left a{color:#fff;font-weight:700;cursor:pointer}.logo{margin:0;text-align:center}
+#ara{width:170px;margin:0;height:32px}
+#panel{top:0}
+#sec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}#sec select{flex:1;min-width:160px;margin:0}#sec button{width:auto;margin:0;padding:4px 18px}
+#kim{margin:0;padding:12px 16px;font-weight:700;background:linear-gradient(90deg,#fff,#dcebff)}
+#detay{padding:12px 16px}#detay a{display:block;color:var(--soft);cursor:pointer;padding:2px 0}#detay textarea{width:100%;min-height:110px;font:inherit}
+#tbl tr{cursor:pointer}
+@media(max-width:760px){.bar{grid-template-columns:1fr}.left,.bar .right{flex-wrap:wrap;justify-content:center}}
+</style>
+<script>
+{const $=id=>document.getElementById(id), q=s=>document.querySelector(s);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const link=(textContent,onclick)=>el('a',{textContent,onclick});
+const bar=q('.bar'), jump=id=>{const s=$(id);if(s&&!s.hidden)s.scrollIntoView({behavior:'smooth'});else alert('Bu bölümde henüz içerik yok.')};
+// Üst şerit ve mavi menü
+q('header').prepend(el('div',{className:'top'},el('div',{},'STELLIUM.ASTRO',$('acct'))));
+q('header nav').remove();
+const ara=el('input',{id:'ara',placeholder:'Ünlü ara, Enter'});
+ara.onkeydown=e=>{if(e.key!=='Enter')return;const k=ara.value.trim().toLocaleLowerCase('tr');const r=[...document.querySelectorAll('#unluler tr')].find(r=>k&&r.cells[0].textContent.toLocaleLowerCase('tr').includes(k));r?r.querySelector('button').click():alert('Ünlü bulunamadı.')};
+bar.prepend(el('div',{className:'left'},$('burger'),link('Haritalar',()=>scrollTo(0,0)),link('Forum',()=>alert('Forum yakında.')),link('Astroloji',()=>jump('hakkinda'))));
+bar.insertBefore(el('div',{className:'right'},'☉ ☽ ☿',ara),$('panel'));
+// "Harita:" seçim çubuğu
+const form=$('d').closest('section'), sel=el('select'), result=q('.result');
+const fill=()=>{const rows=[...$('saved').rows];sel.replaceChildren(...(rows.length?rows.map((r,i)=>new Option(r.cells[0].textContent,i)):[new Option('Kayıtlı harita yok','')]))};
+new MutationObserver(fill).observe($('saved'),{childList:true});
+result.before(el('section',{className:'card',id:'sec'},el('b',{textContent:'Harita:'}),sel,
+ el('button',{textContent:'Git!',onclick:()=>{const r=$('saved').rows[sel.value];r?r.querySelector('button').click():form.hidden=false}}),
+ el('button',{textContent:'+ Ekle',onclick:()=>{$('d').value=$('t').value='';form.hidden=false}}),
+ el('button',{textContent:'✎ Düzenle',onclick:()=>form.hidden=!form.hidden})));
+fill();
+// Harita başlığı ve sağdaki açıklama paneli
+const kim=el('p',{id:'kim',textContent:'Doğum portresi'}), detay=el('div',{id:'detay',textContent:'Bir gezegene tıkla.'});
+$('wheel').before(kim);$('tbl').closest('section').prepend(el('h2',{textContent:'Açıklama'}),detay);
+let last;const orig=draw;
+const ASP=[[0,8,'kavuşum'],[60,4,'altmışlık'],[90,7,'kare'],[120,7,'üçgen'],[180,8,'karşıt']];
+async function oku(key,box){
+ box.replaceChildren(el('h3',{textContent:key}));
+ const r=window.db?(await db.from('site_text').select('body').eq('key','yorum:'+key).maybeSingle()).data:null;
+ const body=r?r.body:'';box.append(el('p',{textContent:body||'Bu yerleşim için henüz yorum yazılmadı.',style:'white-space:pre-line'}));
+ if($('menu-yonetim').hidden)return;
+ const t=el('textarea',{value:body});
+ box.append(t,el('button',{textContent:'Yorumu kaydet',onclick:async()=>{const{error}=await db.from('site_text').upsert({key:'yorum:'+key,body:t.value});error?alert(error.message):oku(key,box)}}));
+}
+function sec(i){
+ const p=last.P[i],box=el('div'),items=[`${p.name} ${SIGNS[Math.floor(p.lon/30)]} burcunda`,`${p.name} ${houseOf(p.lon,last.H.c)}. evde`];
+ last.P.forEach(o=>{let d=norm(p.lon-o.lon);if(d>180)d=360-d;const a=o!==p&&ASP.find(a=>Math.abs(d-a[0])<=a[1]);if(a)items.push(`${p.name} ${a[2]} ${o.name}`)});
+ detay.replaceChildren(el('b',{textContent:g(p.glyph)+' '+p.name}),...items.map(k=>link(k,()=>oku(k,box))),box);
+ oku(items[0],box);
+}
+draw=(P,H)=>{last={P,H};orig(P,H);
+ const col=['#d22','#1a9c3a','#ef8a00','#1f4fd1'];
+ $('wheel').querySelectorAll('text').forEach(t=>{const s=SG.indexOf(t.textContent);if(s>=0)t.setAttribute('fill',col[s%4])});
+ $('wheel').insertAdjacentHTML('afterbegin','<circle cx="300" cy="300" r="295" fill="#fdfbe3"/><circle cx="300" cy="300" r="250" fill="#fff"/>');
+ const name=sel.selectedOptions[0]&&sel.value!==''?sel.selectedOptions[0].text.split(' · ')[0]+' · ':'';
+ kim.textContent=`${name}${$('d').value.split('-').reverse().join('.')} ${$('t').value}, ${$('city').value||'özel konum'}`;
+ form.hidden=true;
+ setTimeout(()=>{[...$('tbl').rows].slice(2).forEach((r,i)=>r.onclick=()=>sec(i));sec(0)},0);
+};
+$('wheel').addEventListener('click',e=>{const i=last?last.P.findIndex(p=>g(p.glyph)===e.target.textContent):-1;if(i>=0)sec(i)});
+}
+</script>
 </body>
+
 </html>
