@@ -11,6 +11,7 @@ const SUPABASE_KEY = 'sb_publishable_vBZrdZHMtnglq4ZwF6WiGw_6uDQDvNo';
     return;
   }
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.db = db;
   const creds = () => ({ email: el('email').value.trim(), password: el('pass').value });
 
   async function list() {
