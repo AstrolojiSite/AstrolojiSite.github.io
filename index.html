@@ -29,10 +29,25 @@ table{width:100%;border-collapse:collapse}td{padding:7px 10px;border-bottom:1px 
 .bar{position:relative}#acct{width:auto;margin:0;padding:6px 18px}
 #panel{position:absolute;right:12px;top:calc(100% - 6px);width:min(340px,calc(100% - 24px));z-index:20;color:var(--ink);margin:0;max-height:75vh;overflow:auto}
 #panel .fields{grid-template-columns:1fr}#panel[hidden]{display:none}
+#burger{width:auto;margin:0;padding:0 12px;font-size:1.5rem;background:none;border:0}.logo{margin-right:auto}
+#drawer{margin:0;padding:0;border:0;height:100%;max-height:100%;width:min(300px,85%);background:#fff;color:var(--ink)}
+#drawer::backdrop{background:#0008}
+#drawer button{display:block;height:auto;margin:0;padding:15px 18px;text-align:left;border:0;border-bottom:1px solid #d8e6fb;border-radius:0;background:#fff;color:var(--ink)}
+#drawer button[hidden]{display:none}#drawer button:disabled{opacity:.45}
+#drawer #kapat{text-align:right;background:#1c479f;color:#fff}
 </style>
 </head>
 <body>
-<header><div class="bar"><div class="logo">STELLIUM<small>ASTROLOJİ</small></div><nav><b>Doğum haritası</b><span>Forum (yakında)</span><span>Ünlüler (yakında)</span></nav><button id="acct" aria-expanded="false" aria-controls="panel">Giriş yap</button><section class="card" id="panel" hidden><h2>Hesabım</h2>
+<dialog id="drawer">
+<button id="kapat" aria-label="Menüyü kapat">✕</button>
+<button id="menu-yonetim" data-go="yonetim" hidden>YÖNETİM</button>
+<button data-go="top">Doğum haritası</button>
+<button data-go="hesap">Hesabım</button>
+<button data-go="unluler">Ünlüler</button>
+<button data-go="hakkinda">Hakkında</button>
+<button disabled>Forum (yakında)</button>
+</dialog>
+<header><div class="bar"><button id="burger" aria-label="Menü">☰</button><div class="logo">STELLIUM<small>ASTROLOJİ</small></div><nav><b>Doğum haritası</b><span>Forum (yakında)</span><span>Ünlüler (yakında)</span></nav><button id="acct" aria-expanded="false" aria-controls="panel">Giriş yap</button><section class="card" id="panel" hidden><h2>Hesabım</h2>
 <div class="fields" id="guest"><label>E-posta<input type="email" id="email"></label><label>Şifre<input type="password" id="pass" minlength="6"></label><button id="login">Giriş yap</button><button id="signup">Kayıt ol</button></div>
 <div id="member" hidden><div class="fields"><label>Harita adı<input id="cname" placeholder="Benim haritam"></label><button id="save">Haritayı kaydet</button><button id="logout">Çıkış yap</button></div><table id="saved"></table></div>
 <p id="hmsg" role="status" style="margin:0;padding:8px 16px 12px"></p></section>
@@ -124,13 +139,216 @@ $('go').onclick=()=>{
 };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="hesap.js"></script>
-<script src="yonetim.js"></script>
+<script>
+// Supabase > Project Settings > API Keys ekranındaki iki değeri buraya yaz.
+// Yalnızca publishable (anon) anahtarı kullan; secret / service_role anahtarını ASLA yazma.
+const SUPABASE_URL = 'https://levwgifnftdplkeuthfn.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_vBZrdZHMtnglq4ZwF6WiGw_6uDQDvNo';
+
+(() => {
+  const el = id => document.getElementById(id);
+  const say = t => el('hmsg').textContent = t;
+  if (!window.supabase || !SUPABASE_URL.startsWith('https://')) {
+    say('Üyelik henüz ayarlanmadı.');
+    return;
+  }
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  window.db = db;
+  const creds = () => ({ email: el('email').value.trim(), password: el('pass').value });
+
+  async function list() {
+    const { data, error } = await db.from('charts').select('*').order('created_at');
+    if (error) return say('Liste alınamadı: ' + error.message);
+    el('saved').replaceChildren(...data.map(c => {
+      const row = document.createElement('tr');
+      const button = (text, action) => {
+        const b = document.createElement('button');
+        b.textContent = text;
+        b.onclick = action;
+        row.insertCell().append(b);
+      };
+      row.insertCell().textContent = `${c.name} · ${c.birth_date} ${c.birth_time.slice(0, 5)}`;
+      button('Aç', () => {
+        el('d').value = c.birth_date;
+        el('t').value = c.birth_time.slice(0, 5);
+        el('city').value = c.city;
+        el('lat').value = c.lat;
+        el('lon').value = c.lon;
+        el('tz').value = c.tz;
+        el('go').click();
+      });
+      button('Sil', async () => {
+        if (!confirm(c.name + ' silinsin mi?')) return;
+        const { error } = await db.from('charts').delete().eq('id', c.id);
+        if (error) say('Silinemedi: ' + error.message); else list();
+      });
+      return row;
+    }));
+  }
+
+  db.auth.onAuthStateChange((_, session) => {
+    el('acct').textContent = session ? 'Hesabım' : 'Giriş yap';
+    el('guest').hidden = !!session;
+    el('member').hidden = !session;
+    if (session) {
+      say('Giriş yapıldı: ' + session.user.email);
+      setTimeout(list, 0);
+    } else {
+      el('saved').replaceChildren();
+      say('Haritalarını kaydetmek için giriş yap.');
+    }
+  });
+
+  el('login').onclick = async () => {
+    const { error } = await db.auth.signInWithPassword(creds());
+    if (error) say('Giriş yapılamadı: ' + error.message);
+  };
+  el('signup').onclick = async () => {
+    const { data, error } = await db.auth.signUp({ ...creds(), options: { emailRedirectTo: location.origin } });
+    if (error) say('Kayıt olunamadı: ' + error.message);
+    else if (!data.session) say('E-postana gelen onay bağlantısına tıkla.');
+  };
+  el('logout').onclick = () => db.auth.signOut();
+  el('save').onclick = async () => {
+    const name = el('cname').value.trim();
+    if (!name || !el('d').value || !el('t').value || !el('lat').value || !el('lon').value)
+      return say('Harita adı ve doğum bilgilerini doldur.');
+    const { error } = await db.from('charts').insert({
+      name, birth_date: el('d').value, birth_time: el('t').value, city: el('city').value,
+      lat: +el('lat').value, lon: +el('lon').value, tz: el('tz').value.trim()
+    });
+    if (error) return say('Kaydedilemedi: ' + error.message);
+    say(name + ' kaydedildi.');
+    list();
+  };
+})();
+</script>
+<script>
+(() => {
+  const db = window.db;
+  if (!db) return;
+  const $ = id => document.getElementById(id);
+  const make = (tag, props = {}, ...kids) => {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...kids);
+    return e;
+  };
+  const card = (title, ...kids) => make('section', { className: 'card' }, make('h2', { textContent: title }), ...kids);
+  const main = document.querySelector('main');
+  const notice = make('p', { className: 'card', hidden: true, style: 'padding:12px 16px;white-space:pre-line' });
+  const about = make('p', { style: 'padding:0 16px;white-space:pre-line' });
+  const aboutCard = card('Hakkında', about);
+  const celebList = make('table');
+  const celebCard = card('Ünlüler', celebList);
+  aboutCard.hidden = celebCard.hidden = true;
+  main.prepend(notice);
+  main.append(celebCard, aboutCard);
+  let admin = false;
+  const fail = error => { if (error) alert('İşlem yapılamadı: ' + error.message); return !!error; };
+  const btn = (text, onclick) => make('button', { textContent: text, onclick, type: 'button' });
+  const remove = async (table, key, value, label) => {
+    if (!confirm(label + ' silinsin mi?')) return;
+    const { error } = await db.from(table).delete().eq(key, value);
+    if (!fail(error)) load();
+  };
+
+  // Yönetim formları
+  const field = (label, type = 'text') => {
+    const input = make('input', { type, step: 'any' });
+    return { input, el: make('label', {}, label, input) };
+  };
+  const form = (fields, ...buttons) => make('div', { className: 'fields' }, ...fields.map(f => f.el), ...buttons);
+  const tx = { duyuru: field('Duyuru (boşsa gizlenir)'), hakkinda: field('Hakkında yazısı') };
+  const c = { name: field('Ad'), birth_date: field('Doğum tarihi', 'date'), birth_time: field('Saat (bilinmiyorsa boş)', 'time'),
+    lat: field('Enlem', 'number'), lon: field('Boylam', 'number'), tz: field('Saat dilimi'), source: field('Saat kaynağı') };
+  const s = { name: field('Şehir adı'), lat: field('Enlem', 'number'), lon: field('Boylam', 'number') };
+  let editing = null;
+  const clearCeleb = () => { editing = null; Object.values(c).forEach(f => f.input.value = ''); c.tz.input.value = 'Europe/Istanbul'; };
+  const values = fields => Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.input.value.trim() || null]));
+  const cityList = make('table');
+  const panel = card('Yönetim',
+    form(Object.values(tx), btn('Yazıları kaydet', async () => {
+      const { error } = await db.from('site_text').upsert(Object.entries(tx).map(([key, f]) => ({ key, body: f.input.value })));
+      if (!fail(error)) load();
+    })),
+    form(Object.values(c), btn('Ünlüyü kaydet', async () => {
+      const row = values(c);
+      const { error } = editing ? await db.from('celebs').update(row).eq('id', editing) : await db.from('celebs').insert(row);
+      if (!fail(error)) { clearCeleb(); load(); }
+    }), btn('Formu temizle', clearCeleb)),
+    form(Object.values(s), btn('Şehri kaydet', async () => {
+      const { error } = await db.from('cities').upsert(values(s));
+      if (!fail(error)) load();
+    })),
+    cityList);
+  panel.hidden = true;
+  panel.id = 'yonetim'; celebCard.id = 'unluler'; aboutCard.id = 'hakkinda';
+  main.prepend(panel);
+  clearCeleb();
+
+  function open(x) {
+    $('d').value = x.birth_date;
+    $('t').value = (x.birth_time || '12:00').slice(0, 5);
+    $('city').value = '';
+    $('lat').value = x.lat; $('lon').value = x.lon; $('tz').value = x.tz;
+    $('go').click();
+    if (!x.birth_time) $('msg').textContent = 'Doğum saati bilinmiyor: 12:00 alındı. Yükselen, MC ve evler geçersiz.';
+    $('wheel').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function load() {
+    const [texts, celebs, cities] = await Promise.all([
+      db.from('site_text').select('*'), db.from('celebs').select('*').order('name'), db.from('cities').select('*').order('name')
+    ]);
+    if (texts.error || celebs.error || cities.error) return;
+    const text = Object.fromEntries(texts.data.map(r => [r.key, r.body]));
+    for (const k in tx) tx[k].input.value = text[k] || '';
+    notice.textContent = text.duyuru || ''; notice.hidden = !text.duyuru;
+    about.textContent = text.hakkinda || ''; aboutCard.hidden = !text.hakkinda;
+
+    celebCard.hidden = !celebs.data.length;
+    celebList.replaceChildren(...celebs.data.map(x => {
+      const cells = [make('td', { textContent: x.name + (x.source ? ' · kaynak: ' + x.source : '') }), make('td', {}, btn('Haritayı gör', () => open(x)))];
+      if (admin) cells.push(
+        make('td', {}, btn('Düzenle', () => { editing = x.id; for (const k in c) c[k].input.value = x[k] ?? ''; panel.hidden = false; panel.scrollIntoView(); })),
+        make('td', {}, btn('Sil', () => remove('celebs', 'id', x.id, x.name))));
+      return make('tr', {}, ...cells);
+    }));
+
+    for (const x of cities.data) {
+      if (!CITIES[x.name]) $('city').add(new Option(x.name), $('city').options.length - 1);
+      CITIES[x.name] = [x.lat, x.lon];
+    }
+    cityList.replaceChildren(...cities.data.map(x => make('tr', {},
+      make('td', { textContent: x.name }), make('td', {}, btn('Sil', () => remove('cities', 'name', x.name, x.name))))));
+  }
+
+  db.auth.onAuthStateChange((_, session) => setTimeout(async () => {
+    admin = !!session && (await db.rpc('is_admin')).data === true;
+    if (!admin) panel.hidden = true;
+    $('menu-yonetim').hidden = !admin;
+    load();
+  }, 0));
+})();
+</script>
 <script>
 {const a=document.getElementById('acct'),p=document.getElementById('panel');
 const show=v=>{p.hidden=!v;a.setAttribute('aria-expanded',v)};
 a.onclick=()=>show(p.hidden);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});}
+</script>
+<script>
+{const m=document.getElementById('drawer');
+document.getElementById('burger').onclick=()=>m.showModal();
+document.getElementById('kapat').onclick=()=>m.close();
+m.onclick=e=>{if(e.target===m){m.close();return}
+const go=e.target.dataset.go;if(!go)return;m.close();
+if(go==='top'){scrollTo({top:0,behavior:'smooth'});return}
+if(go==='hesap'){document.getElementById('panel').hidden=false;scrollTo(0,0);return}
+const s=document.getElementById(go);if(!s)return;
+if(go==='yonetim')s.hidden=false;
+if(s.hidden){alert('Bu bölümde henüz içerik yok.');return}
+s.scrollIntoView({behavior:'smooth'})};}
 </script>
 </body>
 </html>
