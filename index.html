@@ -155,6 +155,7 @@ const SUPABASE_KEY = 'sb_publishable_vBZrdZHMtnglq4ZwF6WiGw_6uDQDvNo';
   }
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   window.db = db;
+  window.yenile = list;
   const creds = () => ({ email: el('email').value.trim(), password: el('pass').value });
 
   async function list() {
@@ -383,9 +384,9 @@ const form=$('d').closest('section'), sel=el('select'), result=q('.result');
 const fill=()=>{const rows=[...$('saved').rows];sel.replaceChildren(...(rows.length?rows.map((r,i)=>new Option(r.cells[0].textContent,i)):[new Option('Kayıtlı harita yok','')]))};
 new MutationObserver(fill).observe($('saved'),{childList:true});
 result.before(el('section',{className:'card',id:'sec'},el('b',{textContent:'Harita:'}),sel,
- el('button',{textContent:'Git!',onclick:()=>{const r=$('saved').rows[sel.value];r?r.querySelector('button').click():form.hidden=false}}),
- el('button',{textContent:'+ Ekle',onclick:()=>{$('d').value=$('t').value='';form.hidden=false}}),
- el('button',{textContent:'✎ Düzenle',onclick:()=>form.hidden=!form.hidden})));
+ el('button',{textContent:'Git!',onclick:()=>{const r=$('saved').rows[sel.value];r?r.querySelector('button').click():location.hash='ekle'}}),
+ el('button',{textContent:'+ Ekle',onclick:()=>location.hash='ekle'}),
+ el('button',{textContent:'✎ Düzenle',onclick:()=>location.hash='duzenle'})));
 fill();
 // Harita başlığı ve sağdaki açıklama paneli
 const kim=el('p',{id:'kim',textContent:'Doğum portresi'}), detay=el('div',{id:'detay',textContent:'Bir gezegene tıkla.'});
@@ -425,6 +426,77 @@ $('logout').addEventListener('click',()=>{try{localStorage.removeItem('sonHarita
 $('wheel').addEventListener('click',e=>{const i=last?last.P.findIndex(p=>g(p.glyph)===e.target.textContent):-1;if(i>=0)sec(i)});
 }
 </script>
+<style>
+#giris{max-width:620px;margin:0 auto;padding:0 8px}
+#giris h1{background:none;color:var(--ink);padding:0 0 14px;font-size:1.8rem;letter-spacing:0}
+.satir{display:grid;grid-template-columns:120px 1fr;gap:10px;margin-bottom:14px;align-items:center;font-weight:700}
+.satir>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.satir input,.satir select{margin:0;flex:1;min-width:80px;width:auto}
+.satir input[type=radio]{flex:0;min-width:0;height:auto}
+main>.sakli,main>#giris:not(.acik){display:none!important}
+</style>
+<script>
+{const $=id=>document.getElementById(id), main=document.querySelector('main');
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const satir=(ad,ic)=>`<div class="satir"><span>${ad}</span><div>${ic}</div></div>`;
+const radyo=(v,ad)=>`<label><input type="radio" name="cins" value="${v}"> ${ad}</label>`;
+const s=document.createElement('section');s.id='giris';
+s.innerHTML='<h1>Doğum Bilgisi Girişi</h1>'+
+ satir('Ad','<input id="g-ad">')+satir('Soyad','<input id="g-soyad" placeholder="(isteğe bağlı)">')+
+ satir('Cinsiyet',radyo('kadin','Kadın')+radyo('erkek','Erkek')+radyo('olay','Olay / diğer'))+
+ satir('Doğum tarihi','<input id="g-gun" type="number" placeholder="Gün"><select id="g-ay" aria-label="Ay">'+AY.map((a,i)=>`<option value="${i+1}">${a}</option>`).join('')+'</select><input id="g-yil" type="number" placeholder="Yıl">')+
+ satir('Saat','<input id="g-saat" type="number" min="0" max="23" placeholder="Saat (0-23)"><input id="g-dk" type="number" min="0" max="59" placeholder="Dakika">')+
+ satir('Doğum yeri','<select id="g-sehir" aria-label="Şehir"></select>')+
+ '<details><summary>Gelişmiş ayarlar (enlem, boylam, saat dilimi)</summary><br>'+
+ satir('Enlem','<input id="g-lat" type="number" step="any">')+satir('Boylam','<input id="g-lon" type="number" step="any">')+satir('Saat dilimi','<input id="g-tz">')+
+ '</details><p id="g-msg" role="status"></p><button id="g-devam">Devam</button>';
+main.append(s);
+let id=null;
+$('g-sehir').onchange=()=>{const c=CITIES[$('g-sehir').value];if(c){[$('g-lat').value,$('g-lon').value]=c;$('g-tz').value='Europe/Istanbul'}else{$('g-lat').value=$('g-lon').value='';s.querySelector('details').open=true}};
+const doldur=(x)=>{
+ $('g-sehir').replaceChildren(...[...$('city').options].map(o=>new Option(o.text,o.value)));
+ const [y,m,d]=(x.birth_date||'').split('-'),[h,dk]=(x.birth_time||'').split(':'),ad=(x.name||'').split(' ');
+ $('g-soyad').value=ad.length>1?ad.pop():'';$('g-ad').value=ad.join(' ');
+ s.querySelectorAll('[name=cins]').forEach(r=>r.checked=r.value===x.gender);
+ $('g-gun').value=d?+d:'';$('g-ay').value=m?+m:1;$('g-yil').value=y||'';$('g-saat').value=h?+h:'';$('g-dk').value=dk?+dk:'';
+ $('g-sehir').value=x.city??'İstanbul';$('g-sehir').onchange();
+ if(x.lat!=null){$('g-lat').value=x.lat;$('g-lon').value=x.lon;$('g-tz').value=x.tz}
+ $('g-msg').textContent='';
+};
+async function yol(){
+ const h=location.hash, acik=h==='#ekle'||h==='#duzenle';
+ s.classList.toggle('acik',acik);[...main.children].forEach(c=>c!==s&&c.classList.toggle('sakli',acik));
+ if(!acik)return;
+ id=null;let x={};
+ if(h==='#duzenle'){
+  x={birth_date:$('d').value,birth_time:$('t').value,city:$('city').value,lat:$('lat').value||null,lon:$('lon').value,tz:$('tz').value};
+  const i=document.querySelector('#sec select').value;
+  if(window.db&&i!==''){const{data}=await db.from('charts').select('*').order('created_at');if(data&&data[i]){x=data[i];id=x.id}}
+ }
+ doldur(x);scrollTo(0,0);
+}
+addEventListener('hashchange',yol);
+$('g-devam').onclick=async()=>{
+ const iki=n=>String(n).padStart(2,'0'),v=k=>$('g-'+k).value.trim();
+ const [y,m,d,h,dk]=['yil','ay','gun','saat','dk'].map(k=>v(k)===''?NaN:+v(k));
+ const t=new Date(Date.UTC(y,m-1,d)),name=(v('ad')+' '+v('soyad')).trim();
+ const hata=m=>$('g-msg').textContent=m;
+ if(!name)return hata('Adı yaz.');
+ if(!(y>=1900&&y<=2100)||t.getUTCDate()!==d)return hata('Tarihi kontrol et (yıl 1900-2100).');
+ if(!(h>=0&&h<=23&&dk>=0&&dk<=59))return hata('Saat 0-23, dakika 0-59 olmalı.');
+ if(!v('lat')||!v('lon'))return hata('Enlem ve boylamı yaz.');
+ const row={name,gender:s.querySelector('[name=cins]:checked')?.value||null,birth_date:`${y}-${iki(m)}-${iki(d)}`,birth_time:`${iki(h)}:${iki(dk)}`,city:v('sehir'),lat:+v('lat'),lon:+v('lon'),tz:v('tz')};
+ if(window.db&&(await db.auth.getSession()).data.session){
+  const{error}=id?await db.from('charts').update(row).eq('id',id):await db.from('charts').insert(row);
+  if(error)return hata('Kaydedilemedi: '+error.message);
+  await window.yenile();
+ }
+ $('d').value=row.birth_date;$('t').value=row.birth_time;$('city').value=row.city;$('lat').value=row.lat;$('lon').value=row.lon;$('tz').value=row.tz;
+ location.hash='';$('go').click();
+};
+yol();}
+</script>
 </body>
+
 
 </html>
