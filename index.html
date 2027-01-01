@@ -43,6 +43,10 @@ table{width:100%;border-collapse:collapse}td{padding:7px 10px;border-bottom:1px 
 <section class="card"><h2>Harita</h2><svg id="wheel" viewBox="0 0 600 600" role="img" aria-label="Harita çarkı"></svg></section>
 <section class="card"><h2>Konumlar</h2><table id="tbl"></table></section>
 </div>
+<section class="card"><h2>Hesabım</h2>
+<div class="fields" id="guest"><label>E-posta<input type="email" id="email"></label><label>Şifre<input type="password" id="pass" minlength="6"></label><button id="login">Giriş yap</button><button id="signup">Kayıt ol</button></div>
+<div id="member" hidden><div class="fields"><label>Harita adı<input id="cname" placeholder="Benim haritam"></label><button id="save">Haritayı kaydet</button><button id="logout">Çıkış yap</button></div><table id="saved"></table></div>
+<p id="hmsg" role="status" style="margin:0;padding:8px 16px 12px"></p></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <script>
@@ -116,5 +120,7 @@ $('go').onclick=()=>{
   }catch(err){$('msg').textContent='Hesaplanamadı. Saat dilimini kontrol et (örnek: Europe/Istanbul).'}
 };
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="hesap.js"></script>
 </body>
 </html>
