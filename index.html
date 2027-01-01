@@ -389,7 +389,7 @@ result.before(el('section',{className:'card',id:'sec'},el('b',{textContent:'Hari
 fill();
 // Harita başlığı ve sağdaki açıklama paneli
 const kim=el('p',{id:'kim',textContent:'Doğum portresi'}), detay=el('div',{id:'detay',textContent:'Bir gezegene tıkla.'});
-$('wheel').before(kim);$('tbl').closest('section').prepend(el('h2',{textContent:'Açıklama'}),detay);
+$('wheel').before(kim);form.hidden=true;kim.textContent='Harita eklemek için “+ Ekle” düğmesine bas.';$('tbl').closest('section').prepend(el('h2',{textContent:'Açıklama'}),detay);
 let last;const orig=draw;
 const ASP=[[0,8,'kavuşum'],[60,4,'altmışlık'],[90,7,'kare'],[120,7,'üçgen'],[180,8,'karşıt']];
 async function oku(key,box){
@@ -410,11 +410,18 @@ draw=(P,H)=>{last={P,H};orig(P,H);
  const col=['#d22','#1a9c3a','#ef8a00','#1f4fd1'];
  $('wheel').querySelectorAll('text').forEach(t=>{const s=SG.indexOf(t.textContent);if(s>=0)t.setAttribute('fill',col[s%4])});
  $('wheel').insertAdjacentHTML('afterbegin','<circle cx="300" cy="300" r="295" fill="#fdfbe3"/><circle cx="300" cy="300" r="250" fill="#fff"/>');
- const name=sel.selectedOptions[0]&&sel.value!==''?sel.selectedOptions[0].text.split(' · ')[0]+' · ':'';
+ const rows=[...$('saved').rows],i=rows.findIndex(r=>r.cells[0].textContent.endsWith($('d').value+' '+$('t').value));if(i>=0)sel.value=i;const name=i>=0?rows[i].cells[0].textContent.split(' · ')[0]+' · ':'';
  kim.textContent=`${name}${$('d').value.split('-').reverse().join('.')} ${$('t').value}, ${$('city').value||'özel konum'}`;
  form.hidden=true;
+ try{localStorage.setItem('sonHarita',JSON.stringify({f:['d','t','city','lat','lon','tz'].map(id=>$(id).value),title:kim.textContent}))}catch{}
  setTimeout(()=>{[...$('tbl').rows].slice(2).forEach((r,i)=>r.onclick=()=>sec(i));sec(0)},0);
 };
+// Son bakılan haritayı aç; yoksa ilk kayıtlı haritayı
+let acik=false;
+const ac=()=>{try{const s=JSON.parse(localStorage.getItem('sonHarita'));if(!s)return;['d','t','city','lat','lon','tz'].forEach((id,i)=>$(id).value=s.f[i]);$('go').click();kim.textContent=s.title;acik=true}catch{}};
+ac();
+new MutationObserver(()=>{const r=$('saved').rows[0];if(!acik&&r){acik=true;r.querySelector('button').click()}}).observe($('saved'),{childList:true});
+$('logout').addEventListener('click',()=>{try{localStorage.removeItem('sonHarita')}catch{}});
 $('wheel').addEventListener('click',e=>{const i=last?last.P.findIndex(p=>g(p.glyph)===e.target.textContent):-1;if(i>=0)sec(i)});
 }
 </script>
