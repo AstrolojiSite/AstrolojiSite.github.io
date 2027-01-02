@@ -682,7 +682,55 @@ const onceki=draw;draw=(P,H)=>{son=[P,H];onceki(P,H);setTimeout(ciz,0)};
 addEventListener('hashchange',ciz);
 if($('wheel').childNodes.length)$('go').click();}
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:wght@400;600;700&display=swap" rel="stylesheet">
+<style id="tema" media="not all">
+:root{color-scheme:dark;--ink:#f2e6ca;--line:#8d6c38;--panel:#1a1110;--hard:#ff8a75;--soft:#efc768}
+body{font:17px "EB Garamond",Georgia,serif;background:radial-gradient(ellipse at top,#7a1d1a,#3a0c0c 55%,#160606) fixed;color:var(--ink)}
+.top{background:#120909;color:#cdb37a}.top #acct{color:#cdb37a}
+header{background:repeating-linear-gradient(178deg,#0000 0 7px,#0000001f 7px 9px),linear-gradient(#93261f,#5c1210);border-bottom:3px solid #b9924c;box-shadow:0 4px 16px #0009}
+.logo{font:700 2.2rem Cinzel,serif;letter-spacing:.18em;color:#efd488;text-shadow:0 2px 2px #000}.logo small{color:#d8c49a;font-weight:500}
+.left a{font:600 .9rem Cinzel,serif;color:#f2e6ca}
+.card{background:var(--panel);border:1px solid #8d6c38;border-radius:16px;box-shadow:0 10px 28px #0008,inset 0 0 0 3px #0a0505}
+h1,h2{background:linear-gradient(#3a2220,#1a1110);color:#efd488;font:700 1rem Cinzel,serif;letter-spacing:.14em;text-align:center;border-bottom:1px solid #8d6c38}
+h3,h4{font-family:Cinzel,serif;color:#efd488}
+input,select,textarea{background:#0c0707;color:var(--ink);border:1px solid #6f5530;border-radius:5px}
+button{background:linear-gradient(#f8e29a,#c59636 55%,#a87a26);color:#2a0f0a;border:1px solid #5d3f12;box-shadow:inset 0 1px 0 #fff8,0 2px 4px #0008;font-family:Cinzel,serif;font-size:.85rem}
+td{border-color:#3b2a1c}tr:nth-child(even){background:#241716}
+#kim{background:#241413;color:#efd488;text-align:center}
+#drawer,#drawer button,#menum button{background:#1a1110;color:var(--ink)}#drawer #kapat{background:#5c1210}
+#drawer summary,#drawer button{border-color:#3b2a1c}#menum button:hover{background:#2c1a18}
+#giris h1,#haritalarim h1{background:none;color:#efd488}.rozet{color:#2a0f0a}
+#wheel{--ink:#2a120d;--line:#8a6a30;--soft:#1f5f9e;--hard:#b3261e}
+#wheel circle[fill="#fdfbe3"]{fill:#e6cf98}#wheel circle[fill="#fff"]{fill:#fbf3df}
+#knoblar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:12px}
+#knoblar button{width:52px;height:52px;padding:0;border-radius:50%;font-size:1.4rem;color:#f6d98a;border:3px solid #0a0505;background:radial-gradient(circle at 35% 28%,#6a625c,#1d1917 62%);box-shadow:0 0 0 2px #8d6c38,0 5px 8px #000a}
+#knoblar button.secili{box-shadow:0 0 0 2px #ffd56b,0 0 14px #ffb02e}
+</style>
+<script>
+{const $=id=>document.getElementById(id);
+const kutu=document.createElement('div');kutu.id='knoblar';$('wheel').after(kutu);
+const onceki=draw;draw=(P,H)=>{onceki(P,H);
+ kutu.replaceChildren(...P.map((p,i)=>{const b=document.createElement('button');b.type='button';b.textContent=p.glyph+'\uFE0E';b.title=b.ariaLabel=p.name;if(!i)b.className='secili';
+  b.onclick=()=>{$('tbl').rows[i+2]?.click();[...kutu.children].forEach(c=>c.classList.toggle('secili',c===b))};return b}))};
+if($('wheel').childNodes.length)$('go').click();}
+</script>
+<style>
+#knoblar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:12px}
+#knoblar button{width:48px;height:48px;margin:0;padding:0;border-radius:50%;font-size:1.3rem;color:#0c2a66;border:2px solid #9bbcee;background:radial-gradient(circle at 35% 28%,#fff,#cfe0fb)}
+#knoblar button.secili{border-color:#1766cc;box-shadow:0 0 10px #55b7ff}
+.top #mod{width:auto;height:32px;margin:0 12px 0 auto;padding:0 10px;background:none;border:1px solid currentColor;box-shadow:none;color:inherit}
+</style>
+<script>
+{const tema=document.getElementById('tema'),b=document.createElement('button');b.id='mod';b.type='button';
+document.getElementById('acct').before(b);
+const uygula=koyu=>{tema.media=koyu?'all':'not all';b.textContent=koyu?'☀ Açık tema':'☾ Koyu tema'};
+let koyu=false;try{koyu=localStorage.getItem('tema')==='koyu'}catch{}
+uygula(koyu);
+b.onclick=()=>{koyu=!koyu;uygula(koyu);try{localStorage.setItem('tema',koyu?'koyu':'acik')}catch{}};}
+</script>
 </body>
+
+
 
 
 
