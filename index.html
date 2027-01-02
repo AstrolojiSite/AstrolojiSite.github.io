@@ -598,7 +598,41 @@ draw=(P,H)=>{son=[P,H];onceki(P,H);yaz(P,H)};
 addEventListener('hashchange',()=>{if(son&&location.hash==='#kisisel-portre')yaz(...son)});
 if($('wheel').childNodes.length)$('go').click();}
 </script>
+<style>
+.left a{white-space:nowrap}
+#drawer summary{padding:15px 18px;font-weight:700;border-bottom:1px solid #d8e6fb;cursor:pointer;text-transform:uppercase;font-size:.9rem}
+#drawer details details summary{text-transform:none;padding:11px 18px;border:0}
+#drawer details button{padding:9px 28px;font-weight:400;border:0}
+</style>
+<script>
+{const $=id=>document.getElementById(id), drawer=$('drawer');
+const links=[...document.querySelectorAll('.left a')];links[0].textContent='Haritalar';links[1].remove();
+[...drawer.children].forEach(c=>{if(c.id!=='kapat'&&c.id!=='menu-yonetim')c.remove()});
+const git=h=>()=>{location.hash=h;scrollTo(0,0)};
+const bolum=id=>()=>{const s=$(id);if(s&&!s.hidden){location.hash='basit-carkim';s.scrollIntoView()}else alert('Bu bölümde henüz içerik yok.')};
+const hesap=h=>()=>{if($('panel').classList.contains('uye'))git(h)();else{$('panel').hidden=false;scrollTo(0,0)}};
+// [ad, işlem] = bağlantı, [ad, [..]] = açılır grup, yalnız ad = henüz hazır değil
+const MENU=[
+ ['Hesabım',[['Kullanıcı Profili',hesap('haritalar')],['Kayıtlı Haritalar',hesap('haritalar')],['Giriş / Çıkış',()=>{$('panel').hidden=false;scrollTo(0,0)}]]],
+ ['Ana Sayfa',git('basit-carkim')],
+ ['Ücretsiz Haritalar',[['Konulara göre tüm haritalar'],['Tüm haritalar'],['Bugün ve Yarın'],
+  ['Kişilik',['Psikolojik Harita',['Kişisel Portre',git('kisisel-portre')],['Basit Çarkım',git('basit-carkim')],'Yedi Günah','Kariyer ve Meslek','Para ve Başarı','Yıldızlardan Hikâyeler','Renk Haritası'].map(x=>typeof x==='string'?[x]:x)],
+  ['Aşk ve İlişki'],['Çocuklar'],['Lokasyon Astrolojisi'],['Geleneksel Astroloji'],['Harita Çizimleri ve Veriler']]],
+ ['Astro Mağaza'],
+ ['Astroloji Hakkında Her Şey',[['Ünlüler',bolum('unluler')],['Forum']]],
+ ['Stellium Hakkında',bolum('hakkinda')],
+ ['Sık Sorulan Sorular'],
+ ['Dil: Türkçe']];
+const yap=([ad,is])=>{
+ if(Array.isArray(is)){const d=document.createElement('details'),s=document.createElement('summary');s.textContent=ad;d.append(s,...is.map(yap));return d}
+ const b=document.createElement('button');b.textContent=is?ad:ad+' (yakında)';
+ if(is)b.onclick=()=>{drawer.close();is()};else b.disabled=true;
+ return b};
+drawer.append(...MENU.map(yap));
+drawer.querySelectorAll(':scope>details').forEach(d=>{if(d.textContent.includes('Ücretsiz')){d.open=true;d.querySelector('details').open=true}});}
+</script>
 </body>
+
 
 
 
