@@ -769,7 +769,45 @@ draw=(P,H)=>{onceki(P,H);
 };
 if($("wheel").childNodes.length)$("go").click();}
 </script>
+<style>
+header{position:relative}
+#mega{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--panel);color:var(--ink);border-block:6px solid #9ec5ff;box-shadow:0 12px 24px #0006;max-height:80vh;overflow:auto}
+#mega .ic{max-width:1076px;margin:auto;padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 28px;align-items:start}
+#mega h2{grid-column:1/-1;background:none;color:var(--ink);border:0;text-align:left;padding:0;font-size:2rem;letter-spacing:0}
+#mega h4{margin:12px 0 4px;color:var(--ink)}#mega h4:first-child{margin-top:0}
+#mega a{display:block;padding:3px 0;cursor:pointer}#mega a:hover{color:var(--soft);text-decoration:underline}
+#mega a.yakinda{opacity:.45;cursor:default;text-decoration:none;color:inherit}
+#mega-x{position:absolute;right:12px;top:8px;width:auto;margin:0;background:none;border:0;box-shadow:none;color:inherit;font-size:1.5rem}
+#drawer summary{letter-spacing:0}
+</style>
+<script>
+{const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const git=h=>()=>{location.hash=h;scrollTo(0,0)};
+const unlu=()=>{const s=$('unluler');if(s&&!s.hidden){location.hash='basit-carkim';s.scrollIntoView()}else alert('Henüz ünlü eklenmedi.')};
+// 'Ad' = yakında, ['Ad', işlem] = çalışan bağlantı, {b:'Başlık'} = grup başlığı
+const SUTUN=[
+ ['Konulara Göre Horoskoplar','Tüm Horoskoplar',{b:'Bugün ve Yarın'},'Kişisel Günlük Horoskop','PREMIUM Günlük Horoskop ★★★','Günlük Aşk Horoskopu','Günün Gök Olayları','Haftalık Horoskop','Yıllık Horoskop Analizi','Yılın Transitleri','Orta Yaş Sonrası','Kısa Öngörü Raporu','Renk Kehaneti','En İyi Zaman'],
+ [{b:'Kişilik'},'Psikolojik Horoskop',['Kişisel Portre',git('kisisel-portre')],['Basit Çarkım',git('basit-carkim')],'Yıldızlardan Hikâyeler','Renk Horoskopu','Yedi Günah','Kariyer ve Meslek','Para ve Başarı Horoskopu'],
+ [{b:'İlişki ve Aşk'},'İlişki Horoskopu','Partner Horoskopu','Partner Çarkı','Âşıklar İçin Astroloji','Aşk Çarkı','Aşk, Flört ve Cinsellik'],
+ [{b:'Çocuklar'},'Çocuğun Horoskopu','Çocuklar ve Gençler'],
+ [{b:'Harita Çizimleri ve Veriler'},['Harita Çizimi, Yükselen',git('ekle')],'Gelişmiş Harita Seçimi','Astroloji Atlası Sorgusu','Efemeris Oluştur','Güncel Gezegenler','Ünlü Astro İkizlerin',['Ünlü Arama',unlu]],
+ [{b:'Lokasyon Astrolojisi'},'Seyahat Haritası','Yerel Uzay Haritası',{b:'Geleneksel Astroloji'},'En İyi Zaman - Seçim Horoskopu']];
+const mega=el('div',{id:'mega',hidden:true});
+const kapat=()=>mega.hidden=true;
+const oge=x=>{if(typeof x==='string')return el('a',{className:'yakinda',textContent:x,title:'Yakında'});
+ if(x.b)return el('h4',{textContent:x.b});
+ return el('a',{textContent:x[0],tabIndex:0,onclick:()=>{kapat();x[1]()}})};
+mega.append(el('button',{id:'mega-x',type:'button',textContent:'✕',ariaLabel:'Kapat',onclick:kapat}),el('div',{className:'ic'},el('h2',{textContent:'Ücretsiz Horoskoplar'}),...SUTUN.map(s=>el('div',{},...s.map(oge)))));
+document.querySelector('header').append(mega);
+const link=document.querySelector('.left a');link.textContent='Horoskoplar';link.onclick=e=>{e.stopPropagation();mega.hidden=!mega.hidden};
+document.addEventListener('click',e=>{if(!mega.contains(e.target))kapat()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')kapat()});
+addEventListener('hashchange',kapat);
+document.querySelectorAll('#drawer summary').forEach(s=>{if(s.textContent==='Ücretsiz Haritalar')s.textContent='Ücretsiz Horoskoplar'});}
+</script>
 </body>
+
 
 
 
