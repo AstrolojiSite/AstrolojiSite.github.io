@@ -728,7 +728,49 @@ let koyu=false;try{koyu=localStorage.getItem('tema')==='koyu'}catch{}
 uygula(koyu);
 b.onclick=()=>{koyu=!koyu;uygula(koyu);try{localStorage.setItem('tema',koyu?'koyu':'acik')}catch{}};}
 </script>
+<style>
+header,#wheel,#knoblar{-webkit-user-select:none;user-select:none}
+#wheel{cursor:default}#wheel text,#wheel line{cursor:default}
+#wheel .tik{cursor:pointer}#wheel text.tik:hover{filter:drop-shadow(0 0 4px #ffb02e)}#wheel line.vurus:hover{stroke:#ffb02e66}
+.logo,#ev{cursor:pointer}#ev{color:inherit}
+#knoblar{gap:5px;padding:12px 4px}#knoblar button{width:42px;height:42px;font-size:1.15rem}
+</style>
+<script>
+{const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+// Logo ana sayfaya götürür
+const eve=()=>{location.hash='basit-carkim';scrollTo({top:0,behavior:'smooth'})};
+const ust=document.querySelector('.top>div');if(ust.firstChild.nodeType===3){const a=el('a',{id:'ev',textContent:ust.firstChild.textContent,onclick:eve});ust.firstChild.replaceWith(a)}
+document.querySelector('.logo').onclick=eve;
+async function goster(baslik,satirlar){
+ const detay=$('detay'),box=el('div');
+ detay.replaceChildren(el('b',{textContent:baslik}),...satirlar.map(s=>el('div',{textContent:s})),box);
+ const r=window.db?(await db.from('site_text').select('body').eq('key','yorum:'+baslik).maybeSingle()).data:null,body=r?r.body:'';
+ box.append(el('p',{textContent:body||'Bu öğe için henüz yorum yazılmadı.',style:'white-space:pre-line'}));
+ if($('menu-yonetim').hidden)return;
+ const t=el('textarea',{value:body});
+ box.append(t,el('button',{textContent:'Yorumu kaydet',onclick:async()=>{const{error}=await db.from('site_text').upsert({key:'yorum:'+baslik,body:t.value});error?alert(error.message):goster(baslik,satirlar)}}));
+}
+const onceki=draw;
+draw=(P,H)=>{onceki(P,H);
+ const svg=$('wheel'),burc=x=>SIGNS[Math.floor(norm(x)/30)],glifler=P.map(p=>g(p.glyph));
+ const bagla=(e,f)=>{e.classList.add('tik');e.addEventListener('click',f)};
+ svg.querySelectorAll('text').forEach(t=>{const m=t.textContent,s=SG.indexOf(m);
+  if(glifler.includes(m))t.classList.add('tik');
+  else if(s>=0)bagla(t,()=>goster(SIGNS[s]+' burcu',P.filter(p=>Math.floor(p.lon/30)===s).map(p=>g(p.glyph)+' '+p.name+' burada')));
+  else if(/^\d+$/.test(m))bagla(t,()=>goster(m+'. ev',['Başlangıcı: '+burc(H.c[m-1]),...P.filter(p=>houseOf(p.lon,H.c)===+m).map(p=>g(p.glyph)+' '+p.name+' bu evde')]));
+  else if(m==='ASC')bagla(t,()=>goster('Yükselen '+burc(H.asc),[fmt(H.asc)]));
+  else if(m==='MC')bagla(t,()=>goster('Tepe Noktası (MC) '+burc(H.mc),[fmt(H.mc)]));
+ });
+ // Açı çizgileri: çizim sırasıyla aynı sırada eşleştirilir
+ const ad={0:'kavuşum',60:'altmışlık',90:'kare',120:'üçgen',180:'karşıt'},orb=[[0,8],[60,4],[90,7],[120,7],[180,8]],acilar=[];
+ P.filter(p=>p.glyph!=='☊').forEach((a,i,l)=>l.slice(i+1).forEach(b=>{let d=norm(a.lon-b.lon);if(d>180)d=360-d;const h=orb.find(x=>x[0]&&Math.abs(d-x[0])<=x[1]);if(h)acilar.push(`${a.name} ${ad[h[0]]} ${b.name}`)}));
+ [...svg.querySelectorAll('line[opacity=".8"]')].forEach((line,i)=>{if(!acilar[i])return;const k=line.cloneNode();k.removeAttribute('opacity');k.setAttribute('stroke','transparent');k.setAttribute('stroke-width','10');k.classList.add('vurus');line.after(k);bagla(k,()=>goster(acilar[i],[]))});
+};
+if($("wheel").childNodes.length)$("go").click();}
+</script>
 </body>
+
 
 
 
