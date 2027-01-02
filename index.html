@@ -806,7 +806,50 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')kapat()});
 addEventListener('hashchange',kapat);
 document.querySelectorAll('#drawer summary').forEach(s=>{if(s.textContent==='Ücretsiz Haritalar')s.textContent='Ücretsiz Horoskoplar'});}
 </script>
+<style>
+#sec.card{border-radius:3px;box-shadow:none;padding:10px 12px;gap:10px}
+#sec>b{min-width:130px;font-weight:400}
+#sec select{flex:0 1 360px;height:40px}
+#sec .git{min-width:96px;margin-left:60px}#sec .ara{margin:0;padding:0 6px;background:none;border:0;box-shadow:none;color:inherit;font-size:1.2rem}
+#sec .ekle,#sec .duz{background:none;box-shadow:none;border:1px solid currentColor;color:var(--soft);padding:2px 10px}#sec .ekle{margin-left:auto}
+@media(max-width:760px){#sec .git,#sec .ekle{margin-left:0}}
+.result>section:first-child>h2,#kim{display:none}
+#baslik{padding:16px 24px 22px;background:radial-gradient(circle at 70% 30%,#f3c65a66 0 2px,#0000 3px),radial-gradient(circle at 85% 70%,#f3c65a66 0 1px,#0000 2px),linear-gradient(90deg,#0000 30%,#5b8fe64d)}
+#baslik strong{display:block;font-size:2rem;line-height:1.3}#baslik span{font-weight:700}
+</style>
+<script>
+{const $=id=>document.getElementById(id);
+const sec=$('sec'),sel=sec.querySelector('select'),[git,ekle,duz]=[...sec.querySelectorAll('button')];
+sec.querySelector('b').textContent='Horoskop:';git.className='git';ekle.className='ekle';duz.className='duz';
+const ara=document.createElement('button');ara.type='button';ara.className='ara';ara.textContent='🔍';ara.title=ara.ariaLabel='Kayıtlı haritalarda ara';
+ara.onclick=()=>location.hash='haritalar';sel.after(ara);
+const baslik=document.createElement('div');baslik.id='baslik';baslik.innerHTML='<strong>Basit Çarkım</strong><span></span>';$('kim').before(baslik);
+const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+let ben=null;
+// Seçili haritanın adını ve bilgilerini başlığa yazar
+const yaz=()=>{
+ const d=$('d').value,t=$('t').value;if(!d)return;
+ const rows=[...$('saved').rows],i=rows.findIndex(r=>r.cells[0].textContent.endsWith(d+' '+t));
+ const ad=i>=0?rows[i].cells[0].textContent.split(' · ')[0]:'',[y,m,g]=d.split('-'),yer=$('city').value||'özel konum';
+ if(i>=0)sel.value=i;
+ baslik.lastChild.textContent=(ad?ad+', ':'')+`${+g} ${AY[m-1]} ${y}, ${t}, ${yer}`;
+ $('kim').textContent=(ad?ad+' · ':'')+`${g}.${m}.${y} ${t}, ${yer}`;
+};
+// Listede tarih yerine yalnızca ad; kendi haritana [ben] eklenir
+const etiket=async()=>{
+ const s=window.db?(await db.auth.getSession()).data.session:null;ben=s?.user.user_metadata?.me||null;
+ let sira=0;
+ if(ben){const{data}=await db.from('charts').select('id').order('created_at');sira=Math.max(0,(data||[]).findIndex(c=>c.id===ben))}
+ [...sel.options].forEach(o=>{if(o.value==='')return;const ad=o.text.split(' · ')[0].replace(/ \[ben\]$/,'');o.text=ad+(+o.value===sira?' [ben]':'')});
+ yaz();
+};
+new MutationObserver(()=>setTimeout(etiket,0)).observe($('saved'),{childList:true});
+const onceki=draw;draw=(P,H)=>{onceki(P,H);setTimeout(yaz,0)};
+addEventListener('hashchange',etiket);etiket();
+if($('wheel').childNodes.length)$('go').click();}
+</script>
 </body>
+
 
 
 
