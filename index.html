@@ -582,7 +582,7 @@ for(const [ad,h] of [['Basit Çarkım','basit-carkim'],['Kişisel Portre','kisis
 eski.remove();
 const link=document.querySelector('.left a');link.textContent='Basit Çarkım';link.onclick=()=>location.hash='basit-carkim';
 const ikinci=link.cloneNode();ikinci.textContent='Kişisel Portre';ikinci.onclick=()=>location.hash='kisisel-portre';link.after(ikinci);
-const adres=()=>{if(!location.hash)history.replaceState(null,'','#basit-carkim');document.body.classList.toggle('portre',location.hash==='#kisisel-portre')};
+const adres=()=>{if(!location.hash)try{history.replaceState(null,'','#basit-carkim')}catch{}document.body.classList.toggle('portre',location.hash==='#kisisel-portre')};
 addEventListener('hashchange',adres);adres();
 let sira=0;
 const yaz=async(P,H)=>{
