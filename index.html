@@ -502,7 +502,11 @@ yol();}
 #menum button:hover{background:#eef6ff}#menum #m-cikis{color:var(--hard)}
 #merhaba{margin:0;padding:12px 16px;font-weight:700;border-bottom:2px solid var(--soft)}
 #panel.uye #hmsg{display:none}
-#profil,#haritalarim{max-width:720px;margin:0 auto 20px}#haritalarim td button,#profil button{width:auto}
+#profil{max-width:720px;margin:0 auto 20px}#profil button{width:auto}
+#haritalarim{max-width:900px;margin:0 auto 20px;padding:0 4px}#haritalarim h1{background:none;color:var(--ink);padding:0;font-size:1.7rem;letter-spacing:0}
+#haritalarim button{width:auto;margin:0;height:32px;padding:0 10px}#haritalarim button:disabled{opacity:.35}#haritalarim input{width:auto;height:auto;margin:0}#haritalarim a{cursor:pointer}
+.kutu{max-width:420px}.kutu a{display:block;padding:8px 16px;color:var(--soft)}.baslik{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:8px 0}
+.harfler{display:flex;flex-wrap:wrap;gap:4px}tr.ben{outline:2px solid #f3a33a;outline-offset:-2px}.rozet{background:#ffb938;border-radius:4px;padding:2px 8px;white-space:nowrap}
 </style>
 <script>
 {const $=id=>document.getElementById(id), main=document.querySelector('main');
@@ -511,9 +515,9 @@ const git=h=>{$('panel').hidden=true;if(location.hash===h)goster();else location
 const merhaba=el('p',{id:'merhaba'});
 const cik=el('button',{id:'m-cikis',textContent:'⇥  Çıkış',onclick:()=>{$('logout').click();$('panel').hidden=true;location.hash=''}});
 $('member').prepend(el('div',{id:'menum'},merhaba,
- el('button',{textContent:'👤  Kullanıcı Profili',onclick:()=>git('#profil')}),
+ el('button',{textContent:'👤  Kullanıcı Profili',onclick:()=>git('#haritalar')}),
  el('button',{textContent:'☰  Kayıtlı Haritalar',onclick:()=>git('#haritalar')}),cik));
-const profil=el('section',{className:'card',id:'profil',hidden:true}),list=el('section',{className:'card',id:'haritalarim',hidden:true});
+const profil=el('section',{className:'card',id:'profil',hidden:true}),list=el('section',{id:'haritalarim',hidden:true});
 main.append(profil,list);
 let user=null;
 const ad=()=>user?.user_metadata?.name||user?.email.split('@')[0]||'';
@@ -530,13 +534,33 @@ async function goster(){
  }else{
   const{data,error}=await db.from('charts').select('*').order('created_at');
   if(error)return alert(error.message);
-  const btn=(t,f)=>el('td',{},el('button',{textContent:t,onclick:f}));
-  const sec=i=>{document.querySelector('#sec select').value=i};
-  list.replaceChildren(el('h2',{textContent:'Kayıtlı Haritalar'}),el('table',{},...data.map((c,i)=>el('tr',{},
-   el('td',{textContent:`${c.name} · ${c.birth_date.split('-').reverse().join('.')} ${c.birth_time.slice(0,5)}`}),
-   btn('Aç',()=>{location.hash='';$('saved').rows[i].querySelector('button').click()}),
-   btn('Düzenle',()=>{sec(i);location.hash='duzenle'}),
-   btn('Sil',async()=>{if(!confirm(c.name+' silinsin mi?'))return;const{error}=await db.from('charts').delete().eq('id',c.id);if(error)return alert(error.message);await window.yenile();goster()})))),el('div',{className:'fields'},el('button',{textContent:'+ Yeni harita',onclick:()=>location.hash='ekle'})));
+  const AY=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const ben=user.user_metadata?.me,secili=new Set();
+  const a=(textContent,onclick)=>el('a',{textContent,onclick});
+  const btn=(textContent,onclick,title)=>el('button',{textContent,onclick,title:title||''});
+  const ac=i=>{location.hash='';$('saved').rows[i].querySelector('button').click()};
+  const tablo=el('table');
+  const ciz=harf=>{
+   const sira=data.map((c,i)=>[c,i]).filter(([c])=>!harf||c.name.trim().toLocaleUpperCase('tr').startsWith(harf)).sort((x,y)=>(y[0].id===ben)-(x[0].id===ben));
+   secili.clear();
+   tablo.replaceChildren(...sira.map(([c,i])=>{
+    const[y,m,d]=c.birth_date.split('-'),cins={erkek:' (e)',kadin:' (k)'}[c.gender]||'';
+    const kutu=el('input',{type:'checkbox',ariaLabel:c.name+' seç',onchange:()=>kutu.checked?secili.add(c.id):secili.delete(c.id)});
+    return el('tr',{className:c.id===ben?'ben':''},
+     el('td',{},a(`${c.name}${cins}, ${+d} ${AY[m-1]} ${y} ${c.birth_time.slice(0,5)}${c.city?', '+c.city:''}`,()=>ac(i))),
+     el('td',{},c.id===ben?el('b',{className:'rozet',textContent:'★ ben'}):btn('⇈',async()=>{const{data:r,error}=await db.auth.updateUser({data:{me:c.id}});if(error)return alert(error.message);user=r.user;goster()},'Bu benim haritam')),
+     el('td',{},btn('Düzenle',()=>{document.querySelector('#sec select').value=i;location.hash='duzenle'})),
+     el('td',{},kutu));
+   }));
+  };
+  const harfler=el('div',{className:'harfler'},...[...'ABCÇDEFGHIİJKLMNOÖPRSŞTUÜVYZ'].map(h=>{const b=btn(h,()=>ciz(h));b.disabled=!data.some(c=>c.name.trim().toLocaleUpperCase('tr').startsWith(h));return b}),btn('tümü',()=>ciz()));
+  const sil=btn('🗑 Seçilenleri sil',async()=>{if(!secili.size)return alert('Önce kutucuklardan harita seç.');if(!confirm(secili.size+' harita silinsin mi?'))return;const{error}=await db.from('charts').delete().in('id',[...secili]);if(error)return alert(error.message);await window.yenile();goster()});
+  list.replaceChildren(
+   el('h1',{textContent:'Hesabım – Kullanıcı Profili'}),el('h3',{textContent:'Merhaba '+ad()}),el('p',{textContent:'E-posta adresin: '+user.email}),
+   el('div',{className:'card kutu'},el('h2',{textContent:'Profil'}),a('Kullanıcı bilgileri',()=>location.hash='profil'),a('Çıkış',()=>$('m-cikis').click())),
+   el('div',{className:'baslik'},el('h3',{textContent:`Kayıtlı Astro Verileri (sayı=${data.length})`}),btn('+ Yeni astro verisi ekle',()=>location.hash='ekle')),
+   harfler,el('div',{className:'baslik'},el('span'),sil),el('div',{className:'card'},tablo));
+  ciz();
  }
 }
 addEventListener('hashchange',goster);
