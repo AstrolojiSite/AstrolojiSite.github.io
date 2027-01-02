@@ -631,7 +631,59 @@ const yap=([ad,is])=>{
 drawer.append(...MENU.map(yap));
 drawer.querySelectorAll(':scope>details').forEach(d=>{if(d.textContent.includes('Ücretsiz')){d.open=true;d.querySelector('details').open=true}});}
 </script>
+<style>
+body:not(.portre) #portre-sayfa,body.portre .result{display:none!important}
+#portre-sayfa{max-width:900px;margin:0 auto 20px;padding:20px 24px;line-height:1.7}
+#portre-sayfa h1{background:none;color:var(--ink);padding:0;text-align:center;font-size:1.8rem;letter-spacing:0}
+#portre-sayfa .orta{text-align:center;margin:0 0 8px}#portre-sayfa a{display:block;color:var(--soft);cursor:pointer;text-decoration:underline}
+#portre-sayfa p{white-space:pre-line}#portre-sayfa textarea{width:100%;min-height:90px;font:inherit}#portre-sayfa button{width:auto}
+#portre-sayfa table{font-size:.9rem;margin-bottom:14px}
+</style>
+<script>
+{const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const sayfa=el('article',{id:'portre-sayfa',className:'card'},'Harita seçip “Git!” düğmesine bas.');
+document.querySelector('.result').after(sayfa);
+// Özgün başlangıç metinleri; yönetici panelden değiştirebilir
+const HAZIR={
+'Güneş İkizler, Ay Yengeç':'Zihnin meraklı, hareketli ve konuşmayı seven bir yapıda; duyguların ise daha korunaklı bir yer arıyor. Bir konuyu aklınla hızlıca çözebilirsin ama onu sindirmek için yakın hissettiğin insanlara ve tanıdık bir ortama ihtiyaç duyabilirsin.\nDenge, hissettiğini de kelimelere dökebildiğinde kurulur. Örneğin canını sıkan bir şeyi espriyle geçmek yerine güvendiğin birine açıkça anlatmak.',
+'Yükselen Yay, Jüpiter 10. evde':'İlk izlenimin açık, iyimser ve ufku geniş biri olabilir. Yükselenin yöneticisi Jüpiter 10. evde olduğu için bu enerji kariyer ve toplum önündeki duruşa yönelir: görünür olmak ve anlamlı bir iş yapmak senin için önem kazanabilir.\nBüyük hedefleri küçük adımlara bölmek işini kolaylaştırır. Örneğin bir yıllık hedefini aylık işlere ayırmak.',
+'Güneş 7. evde':'Kendini en çok karşındaki insanla kurduğun ilişkide tanırsın. Ortaklıklar ve birebir bağlar hayatında belirleyici olabilir.\nBaşkasına uyum sağlarken kendi isteğini de masaya koymayı unutma. Örneğin ortak bir plan yaparken önce kendi tercihini söylemek.',
+'Ay 8. evde':'Duyguların derinde ve yoğun yaşanır; yüzeysel bağlar seni pek doyurmaz. Güven senin için zaman isteyen bir konu olabilir.\nYoğunluğu biriktirmek yerine bir çıkış yolu bulmak rahatlatır. Örneğin yazmak ya da müzik yapmak.',
+'Venüs 8. evde':'Sevgide tutku, sadakat ve gerçeklik ararsın. Paylaşılan kaynaklar ve karşılıklı güven ilişkilerinde önemli bir tema olabilir.\nSınırları baştan konuşmak bağı güçlendirir. Örneğin ortak harcamaların nasıl bölüneceğini netleştirmek.',
+'Satürn 8. evde':'Güvenmek ve kontrolü bırakmak sende dikkat isteyen bir alan olabilir. Zamanla krizler karşısında sağlam ve sorumlu bir duruş geliştirebilirsin.\nHer şeyi tek başına taşımak zorunda değilsin. Örneğin zor bir dönemde güvendiğin birinden destek istemek.'};
+const YON=['Mars','Venüs','Merkür','Ay','Güneş','Merkür','Venüs','Plüton','Jüpiter','Satürn','Uranüs','Neptün'];
+const AC=[[0,8,'Kavuşum'],[60,6,'Altmışlık'],[90,8,'Kare'],[120,8,'Üçgen'],[150,2.5,'Görmeyen açı (150°)'],[180,8,'Karşıt']];
+const derece=x=>{const m=Math.floor(x*60);return Math.floor(m/60)+'°'+String(m%60).padStart(2,'0')+'′'};
+const tablo=rows=>el('table',{},...rows.map(r=>el('tr',{},...r.map(c=>el('td',{textContent:c})))));
+let son,no=0;
+async function ciz(){
+ if(!son)return;const[P,H]=son,n=++no,burc=x=>SIGNS[Math.floor(norm(x)/30)],bul=a=>P.find(p=>p.name===a),ev=a=>`${a} ${houseOf(bul(a).lon,H.c)}. evde`;
+ const yon=YON[Math.floor(H.asc/30)];
+ const bolum=[`Güneş ${burc(bul('Güneş').lon)}, Ay ${burc(bul('Ay').lon)}`,`Yükselen ${burc(H.asc)}, ${ev(yon)}`,...['Güneş','Ay','Venüs','Satürn'].map(ev)];
+ const data=window.db?(await db.from('site_text').select('*').in('key',bolum.map(b=>'yorum:'+b))).data||[]:[];
+ if(n!==no)return;
+ const m=Object.fromEntries(data.map(r=>[r.key.slice(6),r.body])),admin=!$('menu-yonetim').hidden;
+ const parca=bolum.map(b=>{
+  const metin=m[b]||HAZIR[b]||'',s=el('section',{},el('h3',{textContent:b}),el('p',{textContent:metin||'Bu yerleşim için henüz yorum yazılmadı.'}));
+  if(admin){const t=el('textarea',{value:metin});s.append(el('details',{},el('summary',{textContent:'Metni düzenle'}),t,el('button',{textContent:'Kaydet',onclick:async()=>{const{error}=await db.from('site_text').upsert({key:'yorum:'+b,body:t.value});error?alert(error.message):ciz()}})))}
+  return s});
+ const noktalar=[...P.filter(p=>p.glyph!=='☊'),{name:'Yükselen',lon:H.asc}],acilar=[];
+ noktalar.forEach((a,i)=>noktalar.slice(i+1).forEach(b=>{let d=norm(a.lon-b.lon);if(d>180)d=360-d;const x=AC.find(x=>Math.abs(d-x[0])<=x[1]);if(x)acilar.push([a.name,x[2],b.name,derece(Math.abs(d-x[0]))])}));
+ const veri=el('section',{id:'veri'},el('h3',{textContent:'Veri Sayfası'}),
+  el('h4',{textContent:'Gezegen konumları'}),tablo(P.map(p=>[p.name,burc(p.lon),derece(p.lon%30),houseOf(p.lon,H.c)+'. ev',p.rx?'geri':'ileri'])),
+  el('h4',{textContent:`Ev girişleri (${H.system})`}),tablo(H.c.map((c,i)=>[(i+1)+'. ev',burc(c),derece(norm(c)%30)])),
+  el('h4',{textContent:'Ana açılar (son sütun orb)'}),tablo(acilar));
+ const git=s=>el('a',{textContent:s.querySelector('h3').textContent,onclick:()=>s.scrollIntoView({behavior:'smooth'})});
+ sayfa.replaceChildren(el('p',{className:'orta',textContent:'☆☆☆ Kısa Harita ☆☆☆'}),el('h1',{textContent:'Kişisel Portre'}),el('p',{className:'orta',textContent:$('kim').textContent}),el('p',{className:'orta',textContent:'Stellium metinleri'}),
+  el('hr'),el('h3',{textContent:'İçindekiler'}),...parca.map(git),git(veri),el('hr'),...parca,veri);
+}
+const onceki=draw;draw=(P,H)=>{son=[P,H];onceki(P,H);setTimeout(ciz,0)};
+addEventListener('hashchange',ciz);
+if($('wheel').childNodes.length)$('go').click();}
+</script>
 </body>
+
 
 
 
