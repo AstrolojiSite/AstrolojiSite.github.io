@@ -848,7 +848,68 @@ const onceki=draw;draw=(P,H)=>{onceki(P,H);setTimeout(yaz,0)};
 addEventListener('hashchange',etiket);etiket();
 if($('wheel').childNodes.length)$('go').click();}
 </script>
+<style>
+#wheel path.glif{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#wheel text.tik:hover+path.glif{filter:drop-shadow(0 0 4px #ffb02e)}
+#knoblar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+</style>
+<script>
+{const $=id=>document.getElementById(id), R=Math.PI/180;
+// Kendi çizdiğimiz semboller: her cihazda aynı görünür
+const YOL={
+'☉':'M0-9a9 9 0 1 0 .01 0Z M0-1.3a1.3 1.3 0 1 0 .01 0Z',
+'☽':'M-5-9C10-10 10 10-5 9C3 4 3-4-5-9Z',
+'☿':'M-5-11C-4-5 4-5 5-11 M0-6.5a4.8 4.8 0 1 0 .01 0 M0 3.1V11 M-4 7H4',
+'♀':'M0-10a6 6 0 1 0 .01 0 M0 2V11 M-4.5 6.5H4.5',
+'♂':'M-2-3a6.5 6.5 0 1 0 .01 0 M2.6-1.1L9-8.5 M3-9H9.5V-2.5',
+'♃':'M-7-5C-5-11 3-11 2-4C1 0-3 3-8 4H8 M4-9V10',
+'♄':'M-4-10V6 M-7-6H0 M-4 0C0-6 7-3 5 2C3 6 3 8 7 9',
+'♅':'M-7-10V0 M7-10V0 M-7-5H7 M0-10V4 M0 4a3.2 3.2 0 1 0 .01 0',
+'♆':'M-8-8C-8 4 8 4 8-8 M0-10V10 M-4 6H4 M-10-6L-8-9L-6-6 M6-6L8-9L10-6',
+'♇':'M-5 10V-10H0C8-10 8 1 0 1H-5 M-5 10H6',
+'☊':'M-3.5 6C-9-2-7-9 0-9C7-9 9-2 3.5 6 M-5.5 5a2.5 2.5 0 1 0 .01 0 M5.5 5a2.5 2.5 0 1 0 .01 0',
+'♈':'M0 10V-4C-1-11-10-11-9-3 M0-4C1-11 10-11 9-3',
+'♉':'M0-2a6 6 0 1 0 .01 0 M-8-10C-4-9-5-2 0-2C5-2 4-9 8-10',
+'♊':'M-9-10Q0-6 9-10 M-9 10Q0 6 9 10 M-4-8V8 M4-8V8',
+'♋':'M9-5C4-11-5-10-9-4 M-5-4a3 3 0 1 0 .01 0 M-9 5C-4 11 5 10 9 4 M5-2a3 3 0 1 0 .01 0',
+'♌':'M-5 1a4 4 0 1 0 .01 0 M-1.3 3.5C-6-5-3-10 2-10C8-10 9-3 5 2C2 7 4 12 9 8',
+'♍':'M-9-8Q-6-10-6-6V7 M-6-6C-4-10-1-10-1-6V7 M-1-6C1-10 4-10 4-6V5Q4 9 9 10 M4 0C9-5 11 4 1 10',
+'♎':'M-9 8H9 M-9 3H-4C-9-3-5-9 0-9C5-9 9-3 4 3H9',
+'♏':'M-9-8Q-6-10-6-6V7 M-6-6C-4-10-1-10-1-6V7 M-1-6C1-10 4-10 4-6V5Q4 8 9 7 M6 4L9 7L6 10',
+'♐':'M-8 9L8-9 M0-9H8V-1 M-6-1L2 7',
+'♑':'M-9-8C-6-8-5-5-4 3C-3-6 0-10 2-7C4-4 2 2 3 5 M3 5C5 0 10 1 9 5C8 9 4 9 3 5C3 8 1 10-1 10',
+'♒':'M-9-2L-5-6L-1-2L3-6L7-2L9-4 M-9 6L-5 2L-1 6L3 2L7 6L9 4',
+'♓':'M-8-10C-1-5-1 5-8 10 M8-10C1-5 1 5 8 10 M-8 0H8'};
+const yol=k=>YOL[k.replace('\uFE0E','')];
+const NS='http://www.w3.org/2000/svg';
+const yeni=(ad,oz)=>{const e=document.createElementNS(NS,ad);for(const k in oz)e.setAttribute(k,oz[k]);return e};
+const onceki=draw;
+draw=(P,H)=>{onceki(P,H);
+ const svg=$('wheel');svg.setAttribute('viewBox','-34 -34 668 668');
+ const pt=(l,r)=>{const a=(180+l-H.asc)*R;return[300+r*Math.cos(a),300-r*Math.sin(a)]};
+ const cizgi=(l,r1,r2,w)=>{const a=pt(l,r1),b=pt(l,r2);svg.append(yeni('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'var(--line)','stroke-width':w}))};
+ for(let l=0;l<360;l+=5)if(l%30)cizgi(l,250,l%10?255:258,1);
+ const ic={};
+ svg.querySelectorAll('text').forEach(t=>{const m=t.textContent;
+  if(m==='ASC'||m==='MC'){ic[m]=t;t.setAttribute('display','none');return}
+  const d=yol(m);if(!d)return;
+  const burc=SG.includes(m),x=t.getAttribute('x'),y=t.getAttribute('y');
+  const p=yeni('path',{class:'glif',d,transform:`translate(${x} ${y}) scale(${burc?1.05:1.1})`,'stroke-width':burc?2.6:1.9});
+  p.style.stroke=t.getAttribute('fill')||'var(--ink)';
+  t.setAttribute('fill-opacity','0');t.after(p)});
+ // Dört köşe: AC, DC, MC, IC çarkın dışında
+ for(const[ad,l,kaynak]of[['AC',H.asc,'ASC'],['DC',H.asc+180],['MC',H.mc,'MC'],['IC',H.mc+180]]){
+  cizgi(l,290,300,2.5);
+  const[x,y]=pt(l,317),t=yeni('text',{x,y,'font-size':19,'font-weight':700,fill:'var(--ink)','text-anchor':'middle','dominant-baseline':'central'});
+  t.textContent=ad;svg.append(t);
+  if(ic[kaynak]){t.classList.add('tik');t.addEventListener('click',()=>ic[kaynak].dispatchEvent(new Event('click')))}
+ }
+ [...$('knoblar').children].forEach((b,i)=>{const d=yol(P[i].glyph);if(d)b.innerHTML=`<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="${d}"/></svg>`});
+};
+if($('wheel').childNodes.length)$('go').click();}
+</script>
 </body>
+
 
 
 
