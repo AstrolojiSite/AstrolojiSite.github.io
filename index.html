@@ -567,7 +567,39 @@ addEventListener('hashchange',goster);
 window.db?.auth.onAuthStateChange((_,s)=>setTimeout(()=>{user=s?.user||null;$('panel').classList.toggle('uye',!!user);merhaba.textContent='Merhaba '+ad();goster()},0));
 }
 </script>
+<style>
+body:not(.portre) #detay~h2,body:not(.portre) #tbl,body:not(.portre) #portre-yorum{display:none}
+body.portre .result{grid-template-columns:1fr;max-width:720px;margin:auto}
+body.portre .result>section:first-child,body.portre #detay,body.portre .result h2:first-child{display:none}
+#portre-yorum{padding:4px 16px 12px;white-space:pre-line}
+</style>
+<script>
+{const $=id=>document.getElementById(id), drawer=$('drawer');
+const yorum=document.createElement('div');yorum.id='portre-yorum';$('tbl').after(yorum);
+const eski=document.querySelector('#drawer [data-go="top"]');
+for(const [ad,h] of [['Basit Çarkım','basit-carkim'],['Kişisel Portre','kisisel-portre']]){
+ const b=document.createElement('button');b.textContent=ad;b.onclick=()=>{drawer.close();location.hash=h;scrollTo(0,0)};eski.before(b)}
+eski.remove();
+const link=document.querySelector('.left a');link.textContent='Basit Çarkım';link.onclick=()=>location.hash='basit-carkim';
+const ikinci=link.cloneNode();ikinci.textContent='Kişisel Portre';ikinci.onclick=()=>location.hash='kisisel-portre';link.after(ikinci);
+const adres=()=>{if(!location.hash)history.replaceState(null,'','#basit-carkim');document.body.classList.toggle('portre',location.hash==='#kisisel-portre')};
+addEventListener('hashchange',adres);adres();
+let sira=0;
+const yaz=async(P,H)=>{
+ const no=++sira,keys=P.flatMap(p=>[`yorum:${p.name} ${SIGNS[Math.floor(p.lon/30)]} burcunda`,`yorum:${p.name} ${houseOf(p.lon,H.c)}. evde`]);
+ const data=window.db?(await db.from('site_text').select('*').in('key',keys)).data||[]:[];
+ if(no!==sira)return;
+ const m=Object.fromEntries(data.map(r=>[r.key,r.body]));
+ yorum.replaceChildren(...keys.filter(k=>m[k]).flatMap(k=>[Object.assign(document.createElement('h3'),{textContent:k.slice(6)}),Object.assign(document.createElement('p'),{textContent:m[k]})]));
+ if(!yorum.childNodes.length)yorum.textContent='Bu haritanın yerleşimleri için henüz yorum yazılmadı.';
+};
+let son;const onceki=draw;
+draw=(P,H)=>{son=[P,H];onceki(P,H);yaz(P,H)};
+addEventListener('hashchange',()=>{if(son&&location.hash==='#kisisel-portre')yaz(...son)});
+if($('wheel').childNodes.length)$('go').click();}
+</script>
 </body>
+
 
 
 
